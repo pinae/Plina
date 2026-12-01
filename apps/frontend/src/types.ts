@@ -129,6 +129,8 @@ export interface TaskWrite {
     completed_at?: string | null;
     parent_id?: string | null;
     order?: number;
+    /** New tasks only: first among its siblings instead of last (the header's quick add). */
+    at_top?: boolean;
     /** The chosen color (§4.4); null = inherit (a project: automatic). */
     own_hex_color?: string | null;
     /** Why the estimate changes (history); plain edits are "edited". */

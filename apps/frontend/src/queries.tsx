@@ -263,13 +263,19 @@ export const useReopenTask = () => {
     });
 };
 
-/** A created task joins the list at once — appended, and listed by its
- *  parent as a child; the reload that follows brings what the server derives
+/** A created task joins the list at once — in its place among its siblings
+ *  (last, or first for the header's quick add), listed by its parent; the reload that follows brings what the server derives
  *  (the ancestors' Σ and Rest) (README: Performance). */
-function withCreatedTask(tasks: Task[], created: Task): Task[] {
+export function withCreatedTask(tasks: Task[], created: Task): Task[] {
     if (tasks.some(task => task.id === created.id)) return tasks;
-    return [...tasks.map(task => (task.id === created.parent_id
-        ? { ...task, children_ids: [...(task.children_ids ?? []), created.id] } : task)), created];
+    // Made first among its siblings (the header's quick add, ``at_top``):
+    // they move down one, as on the server.
+    const sibling = (task: Task) => (task.parent_id ?? null) === (created.parent_id ?? null);
+    return [...tasks.map(task => {
+        const moved = sibling(task) && task.order >= created.order ? { ...task, order: task.order + 1 } : task;
+        return task.id === created.parent_id
+            ? { ...moved, children_ids: [...(moved.children_ids ?? []), created.id] } : moved;
+    }), created];
 }
 
 export const useCreateTask = () => {

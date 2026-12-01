@@ -12,8 +12,10 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ReactNode } from 'react';
 
-import type { AlternativesResponse, PlanResponse } from './types';
+import type { AlternativesResponse, PlanResponse, Task } from './types';
+import { makeTask } from './testing/treeFixtures.ts';
 import {
+    withCreatedTask,
     useAcceptPlan,
     useComputeAlternatives,
     usePlan,
@@ -212,5 +214,22 @@ describe('useStartTracking', () => {
         await waitFor(() => expect(result.current.settings.data?.active_task_id).toBe('blog'));
         expect(result.current.settings.data?.active_task_path).toEqual(path);
         expect(settingsFetches).toBe(1);
+    });
+});
+
+describe('a created task in the cache (shown at once, README: Performance)', () => {
+    const top = [makeTask('a', { order: 0 }), makeTask('b', { order: 1 }),
+        makeTask('p', { order: 2, children_ids: ['c'] }), makeTask('c', { parent_id: 'p', order: 0 })];
+    const orders = (tasks: Task[]) => Object.fromEntries(tasks.map(task => [task.id, task.order]));
+
+    it('goes first when it came back first (the header’s quick add): its siblings move down', () => {
+        const next = withCreatedTask(top, makeTask('new', { order: 0 }));
+        expect(orders(next)).toEqual({ a: 1, b: 2, p: 3, c: 0, new: 0 });
+    });
+
+    it('appended: nothing else moves; its parent lists it', () => {
+        const next = withCreatedTask(top, makeTask('new', { parent_id: 'p', order: 1 }));
+        expect(orders(next)).toEqual({ a: 0, b: 1, p: 2, c: 0, new: 1 });
+        expect(next.find(task => task.id === 'p')!.children_ids).toEqual(['c', 'new']);
     });
 });

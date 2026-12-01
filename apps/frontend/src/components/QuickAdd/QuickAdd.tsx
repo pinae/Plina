@@ -148,6 +148,8 @@ export function QuickAdd({ inputRef, onOpenTask, variant = 'header' }: QuickAddP
                 parent_id: parentId,
                 tag_ids: typedTags.length ? typedTags : parent?.tags.map(tag => tag.id) ?? [],
             };
+            // Without a project it goes to the top of the Tasks tab, where it is seen.
+            if (parentId === null) body.at_top = true;
             if (minutes !== null) body.duration = minutesToDurationString(minutes);
             const priority = parsed.priority ?? parent?.priority;
             if (priority !== undefined) body.priority = priority;

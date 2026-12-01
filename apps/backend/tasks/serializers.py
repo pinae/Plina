@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from rest_framework import serializers
 from datetime import timedelta
@@ -75,6 +76,9 @@ class TaskSerializer(serializers.ModelSerializer):
     #: A recurring task's edit applies to this occurrence only, or to the
     #: following open ones too.
     scope = serializers.ChoiceField(choices=['this', 'following'], write_only=True, required=False)
+    #: A new task goes first among its siblings, not last (the header's
+    #: quick add: a new top-level task shows at the top of the Tasks tab).
+    at_top = serializers.BooleanField(write_only=True, required=False, default=False)
     #: A named deadline (README: Calendar): the deadline is the marker's
     #: start and moves with it; read back as ``deadline_marker``.
     deadline_marker_id = serializers.PrimaryKeyRelatedField(
@@ -297,9 +301,14 @@ class TaskSerializer(serializers.ModelSerializer):
         validated_data.pop('calendar_auto', None)
         recurrence = validated_data.pop('recurrence', '')
         self._pop_color(validated_data)
+        at_top = validated_data.pop('at_top', False)
         if 'order' not in validated_data:
             parent = validated_data.get('parent')
-            validated_data['order'] = next_sibling_order(parent.id if parent else None)
+            if at_top:
+                Task.objects.filter(parent=parent).update(order=F('order') + 1)
+                validated_data['order'] = 0
+            else:
+                validated_data['order'] = next_sibling_order(parent.id if parent else None)
         task = super().create(validated_data)
         record_estimate_change(task, None, task.duration, 'created')
         if task.completed_at is not None:
@@ -314,6 +323,7 @@ class TaskSerializer(serializers.ModelSerializer):
         reason = validated_data.pop('estimate_reason', 'edited')
         recurrence = validated_data.pop('recurrence', None)
         scope = validated_data.pop('scope', 'this')
+        validated_data.pop('at_top', None)  # only for new tasks
         if validated_data.pop('calendar_resolved', False):
             instance.calendar_links.update(pending=[])
         calendar_auto = validated_data.pop('calendar_auto', None)
@@ -357,7 +367,7 @@ class TaskSerializer(serializers.ModelSerializer):
             'latest_finish_date', 'deadline_marker_id', 'calendar_resolved', 'time_spent', 'priority', 'tags',
             'tag_ids', 'own_hex_color', 'is_fixed',
             'is_appointment', 'is_unplanned', 'completed_at', 'is_done', 'active_tracking_start',
-            'parent_id', 'order', 'estimate_reason', 'recurrence', 'scope', 'calendar_auto',
+            'parent_id', 'order', 'estimate_reason', 'recurrence', 'scope', 'at_top', 'calendar_auto',
             'completion_estimate', 'completion_first_estimate', 'completion_time_spent',
             'completion_subtree_time_spent', 'completion_dropped_rest',
         ]
