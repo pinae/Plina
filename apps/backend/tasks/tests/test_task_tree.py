@@ -57,6 +57,18 @@ class TreeApiTest(TreeFixtureMixin, TestCase):
         self.assertEqual(response.data["parent_id"], self.hardware.id)
         self.assertEqual(str(self.get(self.hardware)["children_ids"][-1]), response.data["id"])
 
+    def test_a_new_top_level_task_from_the_header_goes_first(self):
+        # The header's quick add asks for the top (at_top); the others move down one.
+        blog = Task.objects.create(header="Blog", order=1)
+        response = self.client.post("/api/tasks/", {"header": "Call the bank", "at_top": True}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        top_level = list(Task.objects.filter(parent=None).order_by("order").values_list("header", "order"))
+        self.assertEqual(top_level, [("Call the bank", 0), ("T250", 1), ("Blog", 2)])
+        # Without it, at the end as before.
+        self.client.post("/api/tasks/", {"header": "Later"}, format="json")
+        self.assertEqual(Task.objects.get(header="Later").order, 3)
+        self.assertTrue(blog)
+
     def test_budget_fields(self):
         data = self.get(self.hardware)
         self.assertTrue(data["is_estimated"])

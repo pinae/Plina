@@ -170,7 +170,9 @@ and Wunderlist:
   Below 900 px the title itself takes the color and the tags give way, so
   the title keeps its room.
 * "+ Add task" at the end of every project and quick add in the header
-  understand tokens: `Order filament 30m #maker !7 >fri +Blog`.
+  understand tokens: `Order filament 30m #maker !7 >fri +Blog`. A task
+  the quick add makes without a project goes to the top of the list, where
+  it is seen; in a project it goes after the others.
 * "Sort ▶" walks the inbox of tasks without an estimate.
 * "Draw dependency" (or a tap on AltGr — right Option on a Mac; held down,
   it draws only while held): drag a line from one task to another and the

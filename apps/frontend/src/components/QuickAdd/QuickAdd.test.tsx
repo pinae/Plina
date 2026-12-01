@@ -97,7 +97,8 @@ describe('QuickAdd', () => {
         fireEvent.click(screen.getByRole('button', { name: /no project for this task/i }));
         fireEvent.keyDown(input, { key: 'Enter' });
         await waitFor(() => expect(posted).toHaveLength(1));
-        expect(posted[0]).toMatchObject({ header: 'Buy milk', parent_id: null });
+        // A new top-level task goes first in the Tasks tab, not last.
+        expect(posted[0]).toMatchObject({ header: 'Buy milk', parent_id: null, at_top: true });
         expect(posted[0].priority).toBeUndefined();
     });
 
@@ -107,6 +108,7 @@ describe('QuickAdd', () => {
         expect(screen.getByTestId('quick-add-project')).toHaveTextContent('Company Blog');
         fireEvent.keyDown(input, { key: 'Enter' });
         await waitFor(() => expect(posted[0]).toMatchObject({ parent_id: 'blog' }));
+        expect(posted[0].at_top).toBeUndefined(); // in a project: after the others, as before
     });
 
     it('does not save while an error chip is shown', async () => {
